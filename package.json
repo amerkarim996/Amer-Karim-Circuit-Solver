@@ -1,0 +1,12 @@
+{
+  "name": "amer-karim-circuit-solver",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Series and parallel resistor expression solver, by Amer Karim",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "MIT",
+  "author": "Amer Karim"
+}
