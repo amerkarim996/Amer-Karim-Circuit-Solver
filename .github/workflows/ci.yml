@@ -19,8 +19,6 @@ jobs:
           node-version: ${{ matrix.node }}
       - name: Syntax check the library the page loads
         run: node --check lib.js
-      - name: The quick check that shipped with the page
-        run: node test.js
       - name: Test suite
         run: npm test
       - name: The page still loads that library

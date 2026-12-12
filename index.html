@@ -1,6 +1,82 @@
-<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Amer Karim Circuit Solver</title>
-<body style="font-family:sans-serif;max-width:560px;margin:2em auto;padding:0 1em">
-<h1>Amer Karim Circuit Solver</h1><p>اكتب الدائرة: + توالي، || توازي. مثال: (10+20)||30</p>
-<input id="e" value="(10+20)||30" dir="ltr" style="width:100%;font-size:1.2em"><p>الجهد V: <input id="v" value="12" size="5" dir="ltr"></p>
-<button onclick="go()">احسب</button><pre id="o" dir="ltr"></pre><small>أداة طالب غير رسمية، من إعداد Amer Karim</small>
-<script src="lib.js"></script><script>function go(){try{const r=parse(e.value),V=parseFloat(v.value);o.textContent='R = '+r.toFixed(4)+' Ω\nI = '+(V/r).toFixed(4)+' A'}catch(x){o.textContent='خطأ: '+x.message}}go()</script></body></html>
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Amer Karim — Circuit Solver</title>
+<style>
+:root{--ink:#13212c;--muted:#5b7085;--line:#d8e1e8;--bg:#f5f8fa;--accent:#0b6f9c;--warn:#a3231b}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
+header{background:var(--ink);color:#fff;padding:18px 20px}
+header h1{margin:0;font-size:1.25rem}
+header p{margin:4px 0 0;color:#b9cddc;font-size:.9rem}
+main{max-width:920px;margin:0 auto;padding:18px}
+section{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+h2{margin:0 0 10px;font-size:1.05rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+label{display:block;font-weight:600;font-size:.88rem;margin-bottom:4px}
+input,select,textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fbfdfe;direction:ltr;text-align:left}
+textarea{min-height:110px;font-family:ui-monospace,Menlo,Consolas,monospace}
+.hint{color:var(--muted);font-size:.82rem;margin:6px 0 0}
+button{font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 18px;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:.92rem;margin-top:8px}
+th,td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:right}
+td.num{font-family:ui-monospace,Menlo,Consolas,monospace;direction:ltr;text-align:left}
+.err{color:var(--warn);font-weight:600}
+.big{direction:rtl;text-align:center;background:#f0f7fb;border-radius:8px;padding:10px;margin-top:10px;font-size:1rem}
+.big .ltr{display:inline-block;direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,Menlo,Consolas,monospace}
+footer{color:var(--muted);font-size:.82rem;text-align:center;padding:8px 0 24px}
+</style>
+<header>
+  <h1>Amer Karim — Circuit Solver</h1>
+  <p>اكتب الدائرة بـ + للتوالي و | للتوازي، وخد المقاومة المكافئة وتيار وجهد وقدرة كل مقاومة</p>
+</header>
+<main>
+<section>
+  <h2>1) المقاومة المكافئة</h2>
+  <div class="grid"><div><label for="net">الدائرة</label><input id="net" value="10 + (20 | 30)"></div></div>
+  <p class="hint">+ توالي، | توازي، والأقواس بتحدد الترتيب. مثال: (10 + 20) | 30 يعني الاتنين دول على التوازي مع التالتة.</p>
+  <p style="margin-top:12px"><button onclick="runR()">احسب</button></p>
+  <div id="rout"></div>
+</section>
+
+<section>
+  <h2>2) الدائرة كاملة بجهد</h2>
+  <div class="grid">
+    <div><label for="net2">الدائرة</label><input id="net2" value="10 + (20 | 20)"></div>
+    <div><label for="volts">الجهد (V)</label><input id="volts" value="30"></div>
+  </div>
+  <p style="margin-top:12px"><button onclick="runSolve()">حل الدائرة</button></p>
+  <div id="sout"></div>
+</section>
+<footer>Amer Karim · حاسبة الدوائر · كل رقم من lib.js نفسه اللي الاختبارات بتشتغل عليه</footer>
+</main>
+<script src="lib.js"></script>
+<script>
+function fail(id,e){document.getElementById(id).innerHTML='<p class="err">'+e.message+'</p>';}
+function row(t,v){return '<tr><th>'+t+'</th><td class="num">'+v+'</td></tr>';}
+function f(v){return Number(v).toFixed(4);}
+
+function runR(){
+  try{
+    var r=CircuitSolver.equivalentResistance(document.getElementById('net').value);
+    document.getElementById('rout').innerHTML='<div class="big">المقاومة المكافئة = <span class="ltr">'+f(r)+' Ω</span></div>';
+  }catch(e){fail('rout',e);}
+}
+
+function runSolve(){
+  try{
+    var a=CircuitSolver.solve(document.getElementById('net2').value,Number(document.getElementById('volts').value));
+    var rows=a.rows.map(function(r){
+      return '<tr><td class="num">'+r.label+'</td><td class="num">'+f(r.resistance)+'</td><td class="num">'+f(r.current)+
+        '</td><td class="num">'+f(r.voltage)+'</td><td class="num">'+f(r.power)+'</td></tr>';
+    }).join('');
+    document.getElementById('sout').innerHTML='<table><tr><th>المقاومة</th><th>Ω</th><th>التيار (A)</th><th>الجهد (V)</th><th>القدرة (W)</th></tr>'+
+      rows+'</table><table>'+
+      row('المقاومة المكافئة (Ω)',f(a.resistance))+
+      row('التيار الكلي (A)',f(a.current))+
+      row('القدرة الكلية (W)',f(a.power))+'</table>';
+  }catch(e){fail('sout',e);}
+}
+</script>
+</html>

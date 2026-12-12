@@ -1,86 +1,50 @@
 # Amer Karim - Circuit Solver
 
-Type a resistor network as an expression and get its equivalent resistance and the current at a given
-voltage. `+` is series, `||` is parallel, and brackets group a sub-network. Every answer comes from
-`lib.js`, the file the test suite runs.
+A resistor network as a working page: write the circuit, get its equivalent resistance, and get the current,
+voltage and power in every resistor once a supply voltage is chosen.
 
-Built by **Amer Karim**.
+Every number on the page comes from `lib.js`, the same file the test suite runs.
 
-- Live page: https://amerkarim114-hab.github.io/Amer-Karim-Circuit-Solver/
-- Source: https://github.com/amerkarim114-hab/Amer-Karim-Circuit-Solver
+- Live page: https://amerkarim996.github.io/Amer-Karim-Circuit-Solver/
+- Source: https://github.com/amerkarim996/Amer-Karim-Circuit-Solver
 
-## Use
+## What it does
 
-Open the page, type an expression such as `(10+20)||30`, set the voltage, and press احسب. Or call the
-library:
+- **The network is written, not drawn**: `+` means in series and `|` means in parallel, with brackets where
+  the order matters. `10 + 20` is two in series, `10 | 20` is two in parallel, `(10 + 20) | 30` is that pair
+  across a third, and `((10 + 10) | 20) + 5` nests as far as the question does.
+- **The equivalent resistance**: series adds, parallel adds reciprocals, and the parser is a small
+  recursive descent one, so the answer is the one the brackets ask for rather than whatever order the
+  numbers were typed in.
+- **The whole circuit**: with a supply voltage it gives the total current, and one row per resistor with its
+  resistance, the current through it, the voltage across it and the power it dissipates. The current is
+  pushed down the tree the way it really flows: a series branch shares one current, a parallel branch shares
+  one voltage and splits by conductance.
+- **Labels left to right**: the resistors are named R1, R2, R3 in the order they appear, so the table can be
+  read against the drawing.
+- Refusals: an empty network, a missing operand, an unclosed or stray bracket, a character that is not part
+  of the notation, a resistor of zero or negative resistance, and a supply voltage that is not positive.
 
-```js
-const S = require("./lib.js");
-S.parse("10+20");        // 30      series
-S.parse("10||10");       // 5       parallel
-S.parse("(10+20)||30");  // 15      a group in parallel with one resistor
-S.current(12, "6");      // 2       amps through 6 ohm at 12 V
-```
-
-## Grammar and precedence
-
-```
-expr   := series ("||" series)*
-series := atom ("+" atom)*
-atom   := number | "(" expr ")"
-```
-
-`+` binds before `||`, so `10+20||30` is `(10+20)||30` and `10||20+30` is `10||(20+30)`. Brackets
-override that. Whitespace is ignored.
-
-## Worked examples the tests assert
-
-- `10+20+30` = **60 Ω**
-- `10||10` = **5 Ω**, and `4||12` = **3 Ω**
-- `2||2||2` = **0.6667 Ω** (parallel applied left to right)
-- `(10+20)||30` = **15 Ω**
-- `((1+1)||(2+2))+1` = **2.3333 Ω**
-- `10+20||30` = **15 Ω** and `10||20+30` = **8.3333 Ω**, pinning the precedence
-- `12 V` across `6 Ω` = **2 A**; `230 V` across `10+10` = **11.5 A**
-
-## Refusals
-
-`10+`, `(10`, `10)`, `10||`, `0`, `0+10`, `abc` and the empty string all throw with a reason
-(`expected number at 3`, `missing )`, `resistance must be positive`, and so on) instead of returning a
-wrong number. Zero and negative resistances are refused rather than silently producing a short or a
-negative resistance.
-
-## Tests
+## Run the tests
 
 ```bash
-npm test          # node --test, 10 groups
-node test.js      # the original quick check, kept and run in CI
+npm test
 ```
 
-Covered: series, parallel, three-way parallel, brackets and nesting, whitespace, the precedence rule
-in both directions, current, every refusal, 300 seeded random cases checked against `a+b` and
-`ab/(a+b)`, and an invariant that an equivalent resistance is positive and never more than the sum of
-the numbers in the expression.
+Eight groups cover series and parallel, the brackets deciding the order, a series circuit carrying one
+current, a parallel circuit splitting it, a mixed network, the labels, what is refused, and the file defining
+the global the page calls.
 
-This repo needed no bug fix in the library; three of my own expectations were wrong at first (I
-mis-added 30||30 as 20), the library was right, and the tests were corrected.
+Node 18, 20 and 22 are tested in CI (`.github/workflows/ci.yml`), which also checks that the page still
+loads `lib.js`. One test loads the file in a bare context with no module, because Node takes the
+`module.exports` path and would otherwise hide a broken browser global.
 
-## Layout
+## Files
 
-```
-index.html   the page: one expression box, a voltage, the result
-lib.js       the parser and solver (browser global parse/current, or require in Node)
-test/        node:test suite against lib.js
-test.js      the original quick check, kept and run in CI
-```
-
-## Limits
-
-- Positive resistances only, and a number must start with a digit (`.5` is refused, `0.5` works).
-- `+` binds before `||`; write brackets if you mean the other grouping.
-- No units in the expression, no tolerance bands, no voltage dividers or multi-source networks.
-- It solves resistances, not general circuits: no Kirchhoff loop solve.
+- `lib.js` - the parser, the equivalent resistance and the distribution of current, no DOM.
+- `index.html` - the page, Arabic, right to left, calling `lib.js`.
+- `test/circuit.test.mjs` - the suite.
 
 ## License
 
-MIT, Copyright (c) 2026 Amer Karim. See [LICENSE](LICENSE).
+MIT, Amer Karim.

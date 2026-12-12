@@ -1,12 +1,10 @@
 {
   "name": "amer-karim-circuit-solver",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Series and parallel resistor expression solver, by Amer Karim",
+  "description": "Circuit solver by Amer Karim: a network written with + for series and | for parallel, its equivalent resistance, and the current, voltage and power in every resistor",
   "type": "commonjs",
-  "scripts": {
-    "test": "node --test"
-  },
+  "scripts": { "test": "node --test" },
   "license": "MIT",
   "author": "Amer Karim"
 }
